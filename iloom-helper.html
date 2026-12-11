@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>일룸 업무 도우미</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --brand: #c80a1e; --brand-dim: #a30818; --brand-pale: #fdf0f1;
+    --bg: #f5f5f5; --surface: #ffffff; --border: #e4e4e4;
+    --fg: #222222; --fg-muted: #888888;
+    --bubble-bot: #ffffff; --bubble-bot-fg: #222222;
+    --input-bg: #ffffff; --header-bg: #ffffff;
+    --chat-bg: #faf8f8;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: 'Noto Sans KR', system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  body { display: flex; flex-direction: column; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--header-bg); border-bottom: 2px solid var(--brand);
+    padding: 14px 16px; display: flex; align-items: center; gap: 10px;
+  }
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--brand) 0%, #e8203a 100%);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; cursor: pointer; border: none; padding: 0;
+    box-shadow: 0 2px 8px rgba(200,10,30,0.25);
+  }
+  .logo-mark svg { width: 18px; height: 18px; }
+  .header-text h1 { font-size: 15px; font-weight: 700; color: var(--brand); line-height: 1.2; }
+  .header-text p { font-size: 11px; color: var(--fg-muted); margin-top: 1px; }
+  .demo-badge {
+    margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    color: var(--brand); border: 1.5px solid var(--brand);
+    border-radius: 4px; padding: 2px 6px; opacity: 0.7;
+  }
+  #back-btn {
+    display: none; background: none; border: none; cursor: pointer;
+    color: var(--brand); font-size: 13px; font-family: inherit;
+    font-weight: 500; padding: 2px 0; align-items: center; gap: 4px;
+  }
+  #back-btn.visible { display: flex; }
+  #back-btn svg { width: 16px; height: 16px; }
+
+  #screen-home {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px 16px 60px; overflow-y: auto;
+  }
+  #screen-home.hidden { display: none; }
+
+  .home-intro { text-align: center; margin-bottom: 28px; }
+  .home-intro .bot-icon {
+    width: 80px; height: 80px;
+    background: linear-gradient(135deg, var(--brand) 0%, #e8203a 60%, #ff6b6b 100%);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px; font-size: 36px;
+    box-shadow: 0 6px 24px rgba(200,10,30,0.25);
+  }
+  .home-intro h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em; }
+  .home-intro p { font-size: 13px; color: var(--fg-muted); line-height: 1.6; }
+
+  .home-search-wrap { width: 100%; max-width: 500px; position: relative; margin-bottom: 18px; }
+  .home-search-input {
+    width: 100%; padding: 15px 56px 15px 22px;
+    border-radius: 28px; border: 2px solid var(--border);
+    font-size: 15px; font-family: inherit;
+    background: var(--surface); color: var(--fg);
+    outline: none; resize: none; overflow-y: hidden; line-height: 1.5;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .home-search-input:focus { border-color: var(--brand); box-shadow: 0 2px 16px rgba(200,10,30,0.12); }
+  .home-search-input::placeholder { color: var(--fg-muted); }
+  .home-search-btn {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--brand); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .home-search-btn svg { width: 17px; height: 17px; }
+
+  .home-chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 500px; }
+
+  #screen-chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #screen-chat.hidden { display: none; }
+
+  .cat-pill {
+    padding: 7px 16px; background: var(--brand-pale);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: var(--brand);
+  }
+  .cat-pill span { font-size: 15px; }
+
+  #chat-box {
+    flex: 1; overflow-y: auto;
+    padding: 20px 16px 90px; display: flex; flex-direction: column; gap: 12px;
+    background: var(--chat-bg);
+  }
+
+  .msg-row { display: flex; gap: 8px; align-items: flex-end; }
+  .msg-row.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand) 0%, #e8203a 100%);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 13px; color: #fff; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(200,10,30,0.2);
+  }
+  .avatar.user-av { background: linear-gradient(135deg, #555 0%, #777 100%); box-shadow: none; }
+
+  .bubble {
+    max-width: min(72%, 480px); padding: 10px 14px; border-radius: 16px;
+    font-size: 13.5px; line-height: 1.65;
+  }
+  .bubble.bot {
+    background: var(--bubble-bot); color: var(--bubble-bot-fg);
+    border: 1px solid var(--border); border-bottom-left-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .bubble.user {
+    background: linear-gradient(135deg, var(--brand) 0%, #e8203a 100%);
+    color: #fff; border-bottom-right-radius: 6px;
+    box-shadow: 0 2px 8px rgba(200,10,30,0.2);
+  }
+
+  .quick-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 0 36px; }
+  .chip {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px;
+    border: 1.5px solid var(--brand); color: var(--brand); background: transparent;
+    cursor: pointer; font-family: inherit; transition: background 0.15s, color 0.15s; white-space: nowrap;
+  }
+  .chip:hover { background: var(--brand); color: #fff; }
+
+  .typing-dots { display: flex; gap: 4px; padding: 4px 0; }
+  .typing-dots span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--fg-muted); animation: bounce 1.2s infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+  #input-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 10px 16px 10px; display: none; gap: 8px; align-items: flex-end;
+  }
+  #input-bar.visible { display: flex; }
+
+  #user-input {
+    flex: 1; min-height: 40px; max-height: 120px;
+    border: 1.5px solid var(--border); border-radius: 20px;
+    padding: 9px 16px; font-size: 14px; font-family: inherit;
+    background: var(--input-bg); color: var(--fg);
+    resize: none; outline: none; overflow-y: auto; line-height: 1.5;
+    transition: border-color 0.15s;
+  }
+  #user-input:focus { border-color: var(--brand); }
+  #user-input::placeholder { color: var(--fg-muted); }
+
+  #send-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--brand); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #send-btn svg { width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="logo-mark" onclick="goHome()" aria-label="홈으로">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+      <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+      <path d="M2 17l10 5 10-5"/>
+      <path d="M2 12l10 5 10-5"/>
+    </svg>
+  </button>
+  <div class="header-text">
+    <h1>일룸 업무 도우미</h1>
+  </div>
+  <button id="back-btn" onclick="goHome()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <path d="M19 12H5M12 5l-7 7 7 7"/>
+    </svg>
+    Home
+  </button>
+  <span class="demo-badge">DEMO</span>
+</header>
+
+<div id="screen-home">
+  <div class="home-intro">
+    <div class="bot-icon">🤖</div>
+    <h2>Hello, I'm Illumi</h2>
+    <p>iloom 업무 도우미</p>
+  </div>
+  <div class="home-search-wrap">
+    <textarea id="home-input" class="home-search-input" rows="1" placeholder="무엇이든 질문하세요..."></textarea>
+    <button class="home-search-btn" onclick="submitHomeQuestion()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+  <div class="home-chips-wrap">
+    <button class="chip" onclick="submitHomeQuestionText('부서별 담당 역할 알려줘')">🏢 역할 안내</button>
+    <button class="chip" onclick="submitHomeQuestionText('벽고정 기준 알려줘')">🔒 벽고정 기준</button>
+    <button class="chip" onclick="submitHomeQuestionText('추가 시공 기준')">🔧 추가 시공</button>
+    <button class="chip" onclick="submitHomeQuestionText('클레임 대응 방법')">🚨 클레임 대응</button>
+    <button class="chip" onclick="submitHomeQuestionText('온라인 오프라인 정책 차이')">📢 채널 정책</button>
+  </div>
+</div>
+
+<div id="screen-chat" class="hidden">
+  <div class="cat-pill">
+    <span id="cat-icon-display"></span>
+    <span id="cat-name-display"></span> 도우미
+  </div>
+  <div id="chat-box"></div>
+</div>
+
+<div id="input-bar">
+  <textarea id="user-input" rows="1" placeholder="질문을 입력하세요..."></textarea>
+  <button id="send-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="22" y1="2" x2="11" y2="13"/>
+      <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+const chatBox = document.getElementById('chat-box');
+const input = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+
+const KB = [
+  { keys: ['역할','담당','책임','어디서','누가','어느팀','부서별','담당부서'],
+    answer: `부서별 담당 업무 역할 안내입니다.\n\n🏢 **매장 (리테일그로스팀)**\n• 고객 상담, 견적, 계약 체결\n• 클레임 1차 접수 및 고객 응대\n• 시공 일정 조율 및 현장 확인\n\n🚚 **물류팀**\n• 제품 출고·배송 일정 관리\n• 재고 현황 및 긴급 발주 처리\n\n🔧 **시공팀**\n• 현장 시공 및 설치 완료 처리\n• 추가 시공 필요 시 매장 통해 고객 확인\n\n📞 **고객센터 (CS팀)**\n• 고객 직접 인입 문의 처리\n• 클레임 에스컬레이션 접수·처리\n\n🔬 **연구소**\n• 제품 호환성·사양·규격 문의\n• 회신 기준: 접수 후 2영업일 이내` },
+  { keys: ['추가시공','추가 시공','추가비용','추가작업'],
+    answer: `추가 시공 기준입니다.\n\n✅ **처리 절차**\n1. 시공팀 → 매장에 추가 사항 사전 공유\n2. 매장 → 고객 동의 및 추가 견적 확인\n3. 고객 서명 후 → EIS 추가 작업 등록\n\n⚠️ **금지 사항**\n• 고객 동의 없는 임의 추가 시공\n• 시공팀↔고객 간 직접 비용 협의` },
+  { keys: ['온라인','오프라인','채널','정책','약관','차이'],
+    answer: `온라인·오프라인 채널 정책 비교입니다.\n\n| 구분 | 오프라인 | 온라인 |\n|---|---|---|\n| 반품 | 시공 전 7일 | 구매 후 7일 |\n| 추가 시공 | 매장 협의 | CS팀 접수 |\n| 프로모션 | 매장 자체 행사 | 본사 공식만 |` },
+  { keys: ['클레임','긴급','에스컬레이션','불만','컴플레인','항의'],
+    answer: `클레임 공동 대응 프로세스입니다.\n\n🚨 **1단계: 접수 즉시**\n• 고객 감정 공감 → 사실 확인 → 해결책 제시\n• EIS 클레임 등록\n\n📞 **2단계: 관련 부서 공동 대응**\n• 배송 문제 → 물류팀\n• 시공 문제 → 시공팀 현장 재방문\n• 제품 문제 → 연구소 의견 확보\n\n⚡ **즉시 에스컬레이션**\n• 환불·교환 요구 / SNS 언급 / 법적 조치 언급` },
+  { keys: ['호환','사양','규격','연구소','스펙'],
+    answer: `제품 호환성·사양 문의는 EIS → [제품 문의] → [연구소 문의]로 접수하세요.\n회신 기준: 접수 후 **2영업일 이내**\n\n📋 **필수 입력 항목**\n• 제품명 및 모델번호\n• 문의 내용 (호환 여부 / 사양 확인)\n• 현장 사진 (있을 경우)` },
+  { keys: ['현장공유','현장 공유','문제발생','공유방법'],
+    answer: `현장 상황 공유 절차입니다.\n\n📱 **즉시 연락해야 할 상황**\n• 제품 파손·불량 발견\n• 고객 부재 / 현장 접근 불가\n• 시공 불가 상황\n• 고객 추가 요청 발생\n\n현장에서 즉시 담당 매장에 연락 → 사진 공유 → EIS 등록이 원칙입니다.` },
+  { keys: ['반트','세르크','무헤드','헤드로','헤드 변경','헤드변경','사양변경','사양 변경','라픽스'],
+    answer: `(수정) 반트/세르크 사양 변경 안내\n\n반트는 2024년 10월 16일 커넥트 플러스 공지에 따라 기존 바닥판 파손 하자(라픽스 부분)에 대한 품질 개선을 목적으로 사양이 변경되었습니다.\n\n이에 따라 기존 사양과 신규 사양으로 구분되며, 신규 사양 부품은 기존 사양과 호환되지 않아 부품 교체가 불가합니다.\n\n사양 변경 초기에는 컨택센터에서 보유 재고를 활용하여 일부 교체를 진행한 이력이 있으나, 현재는 관련 재고가 소진되어 구사양 헤드/무헤드와 신사양 헤드/무헤드 간 교차 변경이 불가합니다.\n\n⚠️ **핵심 안내**: 현재는 재고 소진 및 부품 호환 불가로 인해 구사양과 신사양 간 헤드/무헤드 교차 변경이 불가합니다.` },
+];
+
+function findAnswer(text) {
+  const lower = text.toLowerCase().replace(/\s/g, '');
+  for (const item of KB) {
+    if (item.keys.some(k => lower.includes(k))) return item.answer;
+  }
+  return null;
+}
+
+const FALLBACK = `해당 내용에 대한 정보를 찾지 못했어요 😅\n\n아래 채널로 문의해 보세요:\n• **리테일그로스팀 공유 채널** (내부 메신저)\n• **EIS 공지사항** 최신 업데이트 확인\n\n더 구체적인 키워드로 다시 질문해 주시면 도움이 될 수 있어요.`;
+
+function enterChatDirect() {
+  document.getElementById('screen-home').classList.add('hidden');
+  document.getElementById('screen-chat').classList.remove('hidden');
+  document.getElementById('input-bar').classList.add('visible');
+  document.getElementById('back-btn').classList.add('visible');
+  document.getElementById('cat-icon-display').textContent = '🤖';
+  document.getElementById('cat-name-display').textContent = 'Illumi';
+  chatBox.innerHTML = '';
+  appendMsg('안녕하세요! 😊 무엇이든 편하게 물어보세요.', true);
+  input.focus();
+}
+
+function submitHomeQuestion() {
+  const homeInput = document.getElementById('home-input');
+  const text = homeInput.value.trim();
+  if (!text) return;
+  homeInput.value = '';
+  enterChatDirect();
+  setTimeout(() => { input.value = text; sendMessage(); }, 80);
+}
+
+function submitHomeQuestionText(text) {
+  enterChatDirect();
+  setTimeout(() => { input.value = text; sendMessage(); }, 80);
+}
+
+function goHome() {
+  document.getElementById('screen-chat').classList.add('hidden');
+  document.getElementById('screen-home').classList.remove('hidden');
+  document.getElementById('input-bar').classList.remove('visible');
+  document.getElementById('back-btn').classList.remove('visible');
+}
+
+function makeAvatar(isBot) {
+  const el = document.createElement('div');
+  el.className = 'avatar' + (isBot ? '' : ' user-av');
+  el.textContent = isBot ? '일' : '나';
+  return el;
+}
+
+function renderMd(text) {
+  return text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function appendMsg(text, isBot) {
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (isBot ? '' : ' user');
+  const av = makeAvatar(isBot);
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + (isBot ? 'bot' : 'user');
+  bubble.innerHTML = renderMd(text);
+  if (isBot) { row.append(av, bubble); } else { row.append(bubble, av); }
+  chatBox.appendChild(row);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function appendTyping() {
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  const av = makeAvatar(true);
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble bot';
+  bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  row.append(av, bubble);
+  chatBox.appendChild(row);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return row;
+}
+
+let busy = false;
+async function sendMessage() {
+  if (busy) return;
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+  appendMsg(text, false);
+  busy = true;
+  const typingRow = appendTyping();
+  await new Promise(r => setTimeout(r, 900 + Math.random() * 500));
+  typingRow.remove();
+  appendMsg(findAnswer(text) || FALLBACK, true);
+  busy = false;
+}
+
+input.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+sendBtn.onclick = sendMessage;
+
+const homeInput = document.getElementById('home-input');
+homeInput.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+homeInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitHomeQuestion(); }
+});
+</script>
+</body>
+</html>
